@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package telemetrie;
+
+option java_multiple_files = true;
+option java_package = "tn.enicarthage.soc.telemetrie.proto";
+option java_outer_classname = "TelemetrieProto";
+
+service TelemetrieService {
+  // Le capteur envoie un flux de mesures, le serveur répond par un résumé à la fin
+  rpc EnvoyerConstantes (stream Constantes) returns (ResumeFlux);
+
+  // Un abonné reçoit en temps réel les alertes (patient_id vide = tous les patients)
+  rpc SouscrireAlertes (AbonnementRequest) returns (stream Alerte);
+}
+
+message Constantes {
+  string patient_id = 1;
+  int32 frequence_cardiaque = 2;   // battements par minute
+  int32 spo2 = 3;                  // saturation en oxygène, en %
+  double temperature = 4;         // en °C
+  int32 tension_systolique = 5;    // en mmHg
+  int32 tension_diastolique = 6;   // en mmHg
+  int64 horodatage = 7;            // epoch en millisecondes
+}
+
+enum TypeAlerte {
+  TYPE_INCONNU = 0;
+  TACHYCARDIE = 1;
+  BRADYCARDIE = 2;
+  DETRESSE_RESPIRATOIRE = 3;
+  FIEVRE_ELEVEE = 4;
+  HYPERTENSION_SEVERE = 5;
+}
+
+enum Gravite {
+  GRAVITE_INCONNUE = 0;
+  GRAVITE_MODEREE = 1;
+  GRAVITE_CRITIQUE = 2;
+}
+
+message Alerte {
+  string id = 1;
+  string patient_id = 2;
+  TypeAlerte type = 3;
+  Gravite gravite = 4;
+  string message = 5;
+  double valeur_mesuree = 6;
+  int64 horodatage = 7;
+}
+
+message AbonnementRequest {
+  string patient_id = 1;
+}
+
+message ResumeFlux {
+  int32 nb_mesures = 1;
+  int32 nb_alertes = 2;
+}

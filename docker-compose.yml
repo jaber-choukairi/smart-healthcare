@@ -18,7 +18,17 @@ services:
     build:
       context: .
       dockerfile: services/grpc-telemetrie/Dockerfile
-    ports: ["8084:8084"]
+    ports: [ "8084:8084", "9090:9090" ]
+
+  simulator:
+    build:
+      context: .
+      dockerfile: iot-simulator/Dockerfile
+    environment:
+      SIMULATOR_TARGET: grpc:9090
+      SIMULATOR_PATIENT_ID: P001
+    depends_on:
+      - grpc
   orchestrator:
     build:
       context: .
