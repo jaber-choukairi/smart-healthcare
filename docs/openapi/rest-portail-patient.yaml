@@ -1,0 +1,434 @@
+openapi: 3.1.0
+info:
+  title: Portail Patient et Prise de Rendez-vous
+  description: "Service REST de la plateforme Smart Healthcare : créneaux, rendez-vous,\
+    \ urgences, profil patient et ordonnances."
+  version: 1.0.0
+servers:
+- url: http://localhost:8082
+  description: Generated server url
+tags:
+- name: Patients
+  description: "Profil, coordonnées et ordonnances"
+- name: Urgences
+  description: Réservation d'urgence et ambulance
+- name: Rendez-vous
+  description: CRUD des rendez-vous médicaux
+- name: Agenda
+  description: Médecins et créneaux disponibles
+paths:
+  /api/rendez-vous/{id}:
+    get:
+      tags:
+      - Rendez-vous
+      summary: Consulter un rendez-vous
+      operationId: consulter
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RendezVous"
+    put:
+      tags:
+      - Rendez-vous
+      summary: "Modifier un rendez-vous (médecin, date, heure, motif)"
+      operationId: modifier
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RendezVousUpdate"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RendezVous"
+    delete:
+      tags:
+      - Rendez-vous
+      summary: "Annuler un rendez-vous (statut ANNULE, le créneau est libéré)"
+      operationId: annuler
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+  /api/urgences:
+    post:
+      tags:
+      - Urgences
+      summary: "Réserver un créneau d'urgence et, si demandé, déclencher une ambulance"
+      operationId: declencher
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UrgenceRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UrgenceResponse"
+  /api/rendez-vous:
+    get:
+      tags:
+      - Rendez-vous
+      summary: "Lister les rendez-vous (filtres facultatifs : patient, médecin, statut)"
+      operationId: lister
+      parameters:
+      - name: patientId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: medecinId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: statut
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - CONFIRME
+          - ANNULE
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RendezVous"
+    post:
+      tags:
+      - Rendez-vous
+      summary: Prendre un rendez-vous
+      operationId: creer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RendezVousRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RendezVous"
+  /api/patients/{id}:
+    get:
+      tags:
+      - Patients
+      summary: Consulter le profil d'un patient
+      operationId: profil
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Patient"
+    patch:
+      tags:
+      - Patients
+      summary: "Mettre à jour les coordonnées (email, téléphone, adresse) : seuls\
+        \ les champs envoyés changent"
+      operationId: mettreAJour
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfilUpdate"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Patient"
+  /ping:
+    get:
+      tags:
+      - ping-controller
+      operationId: ping
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+  /api/patients/{id}/ordonnances:
+    get:
+      tags:
+      - Patients
+      summary: Historique des prescriptions et ordonnances d'un patient
+      operationId: ordonnances
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ordonnance"
+  /api/medecins:
+    get:
+      tags:
+      - Agenda
+      summary: Lister les médecins
+      operationId: medecins
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Medecin"
+  /api/creneaux:
+    get:
+      tags:
+      - Agenda
+      summary: Lister les créneaux disponibles d'un médecin pour une date (format
+        yyyy-MM-dd)
+      operationId: creneaux
+      parameters:
+      - name: medecinId
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Creneau"
+components:
+  schemas:
+    RendezVousUpdate:
+      type: object
+      properties:
+        medecinId:
+          type: string
+          minLength: 1
+        date:
+          type: string
+          format: date
+        heure:
+          type: string
+        motif:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - date
+      - heure
+      - medecinId
+    RendezVous:
+      type: object
+      properties:
+        id:
+          type: string
+        patientId:
+          type: string
+        medecinId:
+          type: string
+        date:
+          type: string
+          format: date
+        heure:
+          type: string
+        motif:
+          type: string
+        statut:
+          type: string
+          enum:
+          - CONFIRME
+          - ANNULE
+        type:
+          type: string
+          enum:
+          - CONSULTATION
+          - URGENCE
+    UrgenceRequest:
+      type: object
+      properties:
+        patientId:
+          type: string
+          minLength: 1
+        motif:
+          type: string
+          minLength: 1
+        ambulance:
+          type: boolean
+      required:
+      - motif
+      - patientId
+    UrgenceResponse:
+      type: object
+      properties:
+        rendezVous:
+          $ref: "#/components/schemas/RendezVous"
+        ambulanceDeclenchee:
+          type: boolean
+        referenceAmbulance:
+          type: string
+    RendezVousRequest:
+      type: object
+      properties:
+        patientId:
+          type: string
+          minLength: 1
+        medecinId:
+          type: string
+          minLength: 1
+        date:
+          type: string
+          format: date
+        heure:
+          type: string
+        motif:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - date
+      - heure
+      - medecinId
+      - patientId
+    ProfilUpdate:
+      type: object
+      properties:
+        email:
+          type: string
+        telephone:
+          type: string
+          pattern: "^\\+?[0-9 ]{8,15}$"
+        adresse:
+          type: string
+          maxLength: 200
+          minLength: 0
+    Patient:
+      type: object
+      properties:
+        id:
+          type: string
+        nom:
+          type: string
+        prenom:
+          type: string
+        dateNaissance:
+          type: string
+          format: date
+        email:
+          type: string
+        telephone:
+          type: string
+        adresse:
+          type: string
+    Medicament:
+      type: object
+      properties:
+        nom:
+          type: string
+        posologie:
+          type: string
+        duree:
+          type: string
+    Ordonnance:
+      type: object
+      properties:
+        id:
+          type: string
+        patientId:
+          type: string
+        date:
+          type: string
+          format: date
+        medecinId:
+          type: string
+        medicaments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Medicament"
+    Medecin:
+      type: object
+      properties:
+        id:
+          type: string
+        nom:
+          type: string
+        specialite:
+          type: string
+    Creneau:
+      type: object
+      properties:
+        medecinId:
+          type: string
+        date:
+          type: string
+          format: date
+        heure:
+          type: string
