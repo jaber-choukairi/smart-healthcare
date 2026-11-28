@@ -4,21 +4,24 @@ services:
       context: .
       dockerfile: services/soap-dossier-patient/Dockerfile
     ports: ["8081:8081"]
+
   rest:
     build:
       context: .
       dockerfile: services/rest-portail-patient/Dockerfile
     ports: ["8082:8082"]
+
   graphql:
     build:
       context: .
       dockerfile: services/graphql-dashboard/Dockerfile
     ports: ["8083:8083"]
+
   grpc:
     build:
       context: .
       dockerfile: services/grpc-telemetrie/Dockerfile
-    ports: [ "8084:8084", "9090:9090" ]
+    ports: ["8084:8084", "9090:9090"]
 
   simulator:
     build:
@@ -29,11 +32,21 @@ services:
       SIMULATOR_PATIENT_ID: P001
     depends_on:
       - grpc
+
   orchestrator:
     build:
       context: .
       dockerfile: orchestrator/Dockerfile
     ports: ["8085:8085"]
+    environment:
+      ORCHESTRATOR_GRPC_TARGET: grpc:9090
+      ORCHESTRATOR_SOAP_URI: http://soap:8081/ws
+      ORCHESTRATOR_REST_BASE_URL: http://rest:8082
+    depends_on:
+      - grpc
+      - soap
+      - rest
+
   gateway:
     build:
       context: .
