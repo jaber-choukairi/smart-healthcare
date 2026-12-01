@@ -1,0 +1,151 @@
+"Niveau de risque clinique d'un patient"
+enum NiveauRisque {
+  FAIBLE
+  MODERE
+  ELEVE
+  CRITIQUE
+}
+
+type Query {
+  "Dossier d'un patient (null s'il n'existe pas)"
+  patient(id: ID!): Patient
+
+  "Patients filtrés dynamiquement, les plus à risque en premier"
+  patients(filtre: PatientFilter, limit: Int = 20): [Patient!]!
+
+  "Statistiques agrégées sur la population suivie"
+  statistiques: Statistiques!
+
+  "Fiches d'intervention produites par l'orchestrateur, les plus récentes d'abord"
+  interventions(patientId: ID, limit: Int = 10): [FicheIntervention!]
+
+  "Une fiche d'intervention, enrichie du dossier du patient"
+  ficheIntervention(id: ID!): FicheIntervention
+}
+
+"Critères de filtrage, tous facultatifs et cumulables"
+input PatientFilter {
+  "Service hospitalier (exact), par exemple Cardiologie"
+  service: String
+  "Pathologie (recherche partielle), par exemple diab"
+  pathologie: String
+  niveauRisque: NiveauRisque
+}
+
+type Patient {
+  id: ID!
+  nom: String!
+  prenom: String!
+  age: Int!
+  service: String!
+  pathologie: String!
+  niveauRisque: NiveauRisque!
+  derniereConstante: ConstanteVitale
+  constantesVitales(limit: Int = 5): [ConstanteVitale!]!
+  traitementEnCours: [Medicament!]!
+
+  "Coordonnées : lues à la demande dans le service REST"
+  contact: Contact
+
+  "Historique de soins certifié : lu à la demande dans le service SOAP"
+  historiqueSoins(limit: Int = 10): [ActeSoin!]
+
+  "Alertes et interventions récentes : lues à la demande auprès de l'orchestrateur"
+  alertes(limit: Int = 5): [FicheIntervention!]
+}
+
+type ConstanteVitale {
+  horodatage: String!
+  frequenceCardiaque: Int!
+  spo2: Int!
+  temperature: Float!
+  tensionSystolique: Int!
+  tensionDiastolique: Int!
+}
+
+type Medicament {
+  nom: String!
+  posologie: String!
+  depuis: String!
+}
+
+type Contact {
+  email: String
+  telephone: String
+  adresse: String
+}
+
+type ActeSoin {
+  feuilleId: String!
+  dateEmission: String!
+  codeActe: String!
+  libelle: String!
+  medecinId: String!
+  montantTotal: Float!
+  tauxRemboursement: Int!
+  montantRembourse: Float!
+}
+
+type Statistiques {
+  totalPatients: Int!
+  parService: [CompteService!]!
+  parRisque: [CompteRisque!]!
+}
+
+type CompteService {
+  service: String!
+  nombre: Int!
+}
+
+type CompteRisque {
+  niveauRisque: NiveauRisque!
+  nombre: Int!
+}
+
+"Fiche d'intervention produite par le workflow de l'orchestrateur"
+type FicheIntervention {
+  id: ID!
+  creeLe: String!
+  patientId: ID!
+  statut: String!
+  alerte: AlerteInfo!
+  couverture: Couverture
+  urgence: Urgence
+  etapes: [EtapeWorkflow!]!
+
+  "Dossier clinique du patient concerné"
+  patient: Patient
+}
+
+type AlerteInfo {
+  id: String!
+  type: String!
+  gravite: String!
+  message: String!
+  valeurMesuree: Float!
+}
+
+type Couverture {
+  droitsOuverts: Boolean!
+  tauxRemboursement: Int!
+  regime: String!
+  motif: String!
+}
+
+type Urgence {
+  rendezVousId: String!
+  medecinId: String!
+  date: String!
+  heure: String!
+  ambulanceDeclenchee: Boolean!
+  referenceAmbulance: String
+}
+
+type EtapeWorkflow {
+  numero: Int!
+  nom: String!
+  protocole: String!
+  statut: String!
+  dureeMs: Int!
+  detail: String
+}

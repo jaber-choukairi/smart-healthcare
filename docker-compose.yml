@@ -15,7 +15,15 @@ services:
     build:
       context: .
       dockerfile: services/graphql-dashboard/Dockerfile
-    ports: ["8083:8083"]
+    ports: [ "8083:8083" ]
+    environment:
+      DASHBOARD_ORCHESTRATOR_URL: http://orchestrator:8085
+      DASHBOARD_REST_URL: http://rest:8082
+      DASHBOARD_SOAP_URI: http://soap:8081/ws
+    depends_on:
+      - orchestrator
+      - rest
+      - soap
 
   grpc:
     build:
