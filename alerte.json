@@ -1,0 +1,7 @@
+{
+  "patientId": "P001",
+  "type": "TACHYCARDIE",
+  "gravite": "GRAVITE_CRITIQUE",
+  "message": "Frequence cardiaque trop elevee (> 140 bpm)",
+  "valeurMesuree": 162
+}

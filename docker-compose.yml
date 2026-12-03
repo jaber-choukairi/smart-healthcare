@@ -15,7 +15,7 @@ services:
     build:
       context: .
       dockerfile: services/graphql-dashboard/Dockerfile
-    ports: [ "8083:8083" ]
+    ports: ["8083:8083"]
     environment:
       DASHBOARD_ORCHESTRATOR_URL: http://orchestrator:8085
       DASHBOARD_REST_URL: http://rest:8082
@@ -60,3 +60,16 @@ services:
       context: .
       dockerfile: gateway/Dockerfile
     ports: ["8080:8080"]
+    environment:
+      GATEWAY_SOAP_URL: http://soap:8081
+      GATEWAY_REST_URL: http://rest:8082
+      GATEWAY_GRAPHQL_URL: http://graphql:8083
+      GATEWAY_ORCHESTRATOR_URL: http://orchestrator:8085
+      GATEWAY_ALLOWED_ORIGINS: http://localhost:4200,http://localhost:3000,http://localhost:5173
+      # La clé vient du fichier .env (JWT_SECRET=...) ; la valeur après ":-" n'est qu'un secours pour le développement
+      GATEWAY_JWT_SECRET: ${JWT_SECRET:?Définissez JWT_SECRET dans le fichier .env}
+    depends_on:
+      - soap
+      - rest
+      - graphql
+      - orchestrator
